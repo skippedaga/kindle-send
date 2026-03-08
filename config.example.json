@@ -1,0 +1,6 @@
+{
+  "kindle": {
+    "to_email": "your_kindle_address@kindle.com",
+    "from_email": "your_gmail@gmail.com"
+  }
+}
