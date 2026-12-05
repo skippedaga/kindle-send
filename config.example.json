@@ -1,6 +1,10 @@
 {
   "kindle": {
-    "to_email": "your_kindle_address@kindle.com",
-    "from_email": "your_gmail@gmail.com"
+    "from_email": "your_gmail@gmail.com",
+    "default": "scribe",
+    "devices": {
+      "scribe": "your_scribe_address@kindle.com",
+      "kindle": "your_kindle_address@kindle.com"
+    }
   }
 }

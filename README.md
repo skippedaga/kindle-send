@@ -8,6 +8,9 @@ Send PDFs and checklists to Kindle Scribe via Gmail API. Generates print-ready P
 - **Cover page** — auto-generated image cover that shows as Kindle library thumbnail
 - **Multi-column layout** — 1, 2, or 3 column support for compact checklists
 - **HTML/PDF passthrough** — send any HTML or existing PDF to Kindle
+- **Markdown and web articles** — `--md` and `--url` render clean e-ink PDFs
+- **Any Kindle format** — EPUB, DOCX, TXT and more sent as is
+- **Several devices** — named Kindle addresses, pick with `--to`
 - **Smart naming** — filename becomes the Kindle library title, auto-includes date
 - **PDF metadata** — title, author, description embedded in PDF
 
@@ -37,11 +40,22 @@ Edit `config.json` with your emails:
 ```json
 {
   "kindle": {
-    "to_email": "your_kindle_address@kindle.com",
-    "from_email": "your_gmail@gmail.com"
+    "from_email": "your_gmail@gmail.com",
+    "default": "scribe",
+    "devices": {
+      "scribe": "your_scribe_address@kindle.com",
+      "kindle": "your_kindle_address@kindle.com"
+    }
   }
 }
 ```
+
+The older single-address form `{"kindle": {"to_email": "...", "from_email": "..."}}` still works.
+
+**Keep the Google login from expiring:** an OAuth app in *Testing* mode gets refresh tokens that
+die after 7 days. In Google Cloud Console → *Google Auth Platform* → *Audience*, click
+**Publish app** (no verification is needed for your own use; you'll click past an "unverified app"
+warning once), then run `./kindle_send.py --login`.
 
 ### 4. Install dependencies
 
@@ -57,46 +71,44 @@ brew install pango
 
 ## Usage
 
-### Send a checklist
-
 ```bash
-# Simple checklist
-./kindle_send.py --checklist shopping.txt
-
-# With cover page, 3 columns, custom title
-./kindle_send.py --checklist nature_zones.txt \
-  --columns 3 \
-  --title "Nature Zones" \
-  --description "Flora and Fauna" \
-  --author "Geography"
-
-# Generate PDF only (no send)
-./kindle_send.py --checklist items.txt --no-send
-```
-
-### Send HTML or PDF
-
-```bash
-./kindle_send.py --html document.html
-./kindle_send.py --pdf report.pdf
-./kindle_send.py --pdf report.pdf --subject "Weekly Report"
+./kindle_send.py --pdf report.pdf --title "Q4 Report"     # send a PDF, rename it in the library
+./kindle_send.py --html page.html                         # HTML -> PDF (relative images/CSS work)
+./kindle_send.py --md notes.md --notes                    # Markdown -> e-ink PDF, ruled notes area
+./kindle_send.py --url https://example.com/article        # fetch the article, strip page chrome, send
+./kindle_send.py --checklist list.txt --columns 3         # checkbox PDF with cover page
+./kindle_send.py --file book.epub                         # Kindle-native file, sent as is
+cat notes.md | ./kindle_send.py --md - --title "Notes"    # stdin works for --html, --md, --checklist
+./kindle_send.py --pdf a.pdf --to kindle                  # pick a device from config.json
+./kindle_send.py --md notes.md --no-send                  # build only, to preview
+./kindle_send.py --login                                  # redo the Google login
 ```
 
 ### Options
 
 | Flag | Description |
 |------|-------------|
-| `--checklist FILE` | Text file with checklist items |
-| `--html FILE` | HTML file to convert to PDF |
-| `--pdf FILE` | Send existing PDF |
-| `--title TEXT` | Document title (default: filename) |
-| `--author TEXT` | Author field (default: current date/time) |
-| `--description TEXT` | Subtitle on cover page |
-| `--columns {1,2,3}` | Column layout for checklists (default: 1) |
-| `--subject TEXT` | Email subject (default: filename) |
-| `--no-cover` | Skip cover page generation |
-| `--no-send` | Generate PDF only, don't email to Kindle |
-| `--output PATH` | Custom output path for generated PDF |
+| `--pdf FILE` | Send an existing PDF |
+| `--html FILE` | Render HTML to PDF (`-` = stdin) |
+| `--md FILE` | Render Markdown as an e-ink PDF: serif, A5, `- [ ]` → ☐ boxes (`-` = stdin) |
+| `--url URL` | Fetch a web article, keep the readable part, render it as an e-ink PDF |
+| `--checklist FILE` | Checklist text → checkbox PDF (`-` = stdin) |
+| `--file FILE` | Send a Kindle-native file as is: EPUB, DOC/DOCX, TXT, RTF, HTML, images |
+| `--login` | Only redo the Google login |
+| `--title TEXT` | Title in the Kindle library (default: the document's own title or the file name) |
+| `--author TEXT` | Line shown under the title in the library (keep it ≤ 35 characters) |
+| `--description TEXT` | Cover subtitle for checklists, byline for `--md` / `--url` |
+| `--to NAMES` | Device names from `config.json` or e-mail addresses, comma-separated |
+| `--subject TEXT` | E-mail subject (default: the title) |
+| `--columns {1,2,3}` | Checklist columns (default 1) |
+| `--no-cover` | Checklist without a cover page |
+| `--notes` | `--md` / `--url`: add a ruled notes area at the end |
+| `--output PATH` | Where to save the generated PDF (default `pdfs/<title>.pdf`) |
+| `--no-send` | Build only, don't send |
+
+Files over ~18 MB are refused before sending, because Gmail's 25 MB limit includes encoding overhead.
+`--url` uses readability, which keeps the article text but drops images that sit in sidebars or
+info boxes (Wikipedia's, for example).
 
 ## Checklist format
 
