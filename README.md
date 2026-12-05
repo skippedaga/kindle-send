@@ -138,3 +138,11 @@ See [examples/nature_zones.txt](examples/nature_zones.txt) for a complete exampl
 ## License
 
 MIT
+
+## Claude Code skill
+
+`claude-skill/SKILL.md` teaches Claude Code agents to use this tool. To make it available on a machine:
+
+```bash
+ln -sfn "$PWD/claude-skill" ~/.claude/skills/kindle-send
+```
